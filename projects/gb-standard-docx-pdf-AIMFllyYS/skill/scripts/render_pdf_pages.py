@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import math
 import sys
+from contextlib import closing
 from pathlib import Path
 
 
@@ -46,35 +47,37 @@ def render_pdf(
 
     if dpi < 72 or dpi > 300:
         raise ValueError("dpi 必须在 72 到 300 之间")
+    if thumb_width <= 0:
+        raise ValueError("缩略图宽度必须大于 0")
     pdf_path = pdf_path.resolve()
     output_dir = output_dir.resolve()
-    _prepare_output(output_dir, contact_name, force)
-
-    document = pdfium.PdfDocument(str(pdf_path))
-    if len(document) <= 0:
-        raise ValueError("PDF 没有页面")
 
     page_paths: list[Path] = []
     thumbnails: list[Image.Image] = []
     scale = dpi / 72.0
-    try:
-        for index in range(len(document)):
-            page = document[index]
-            bitmap = page.render(scale=scale, rev_byteorder=True)
-            image = bitmap.to_pil().convert("RGB")
-            page_path = output_dir / f"page-{index + 1:03d}.png"
-            image.save(page_path, format="PNG", optimize=True)
-            page_paths.append(page_path)
+    with closing(pdfium.PdfDocument(str(pdf_path))) as document:
+        page_count = len(document)
+        if page_count <= 0:
+            raise ValueError("PDF 没有页面")
+        rows, columns = grid_shape(page_count, columns)
+        _prepare_output(output_dir, contact_name, force)
 
-            thumb_height = max(1, round(image.height * thumb_width / image.width))
-            thumb = image.copy()
-            thumb.thumbnail((thumb_width, thumb_height))
-            thumbnails.append(thumb)
-            page.close()
-    finally:
-        document.close()
+        for index in range(page_count):
+            with (
+                closing(document[index]) as page,
+                closing(page.render(scale=scale, rev_byteorder=True)) as bitmap,
+            ):
+                image = bitmap.to_pil()
+                if image.mode != "RGB":
+                    image = image.convert("RGB")
+                page_path = output_dir / f"page-{index + 1:03d}.png"
+                image.save(page_path, format="PNG", optimize=True)
+                page_paths.append(page_path)
 
-    rows, columns = grid_shape(len(thumbnails), columns)
+                thumb_height = max(1, round(image.height * thumb_width / image.width))
+                image.thumbnail((thumb_width, thumb_height))
+                thumbnails.append(image)
+
     label_height = 28
     gutter = 18
     cell_width = thumb_width + gutter * 2
