@@ -3,6 +3,8 @@ from __future__ import annotations
 import tempfile
 import unittest
 import zipfile
+from contextlib import closing
+from importlib.util import find_spec
 from pathlib import Path
 import sys
 
@@ -49,6 +51,48 @@ class HelperContractTests(unittest.TestCase):
         self.assertTrue(result.is_a4)
         self.assertGreater(result.theme_font_attributes, 0)
         self.assertTrue(any("图片来源：网络" in item for item in result.errors))
+
+
+@unittest.skipUnless(find_spec("pypdfium2") and find_spec("PIL"), "requires pypdfium2 and Pillow")
+class RenderPdfTests(unittest.TestCase):
+    def setUp(self) -> None:
+        import pypdfium2 as pdfium
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.pdf = Path(directory.name) / "mixed.pdf"
+        self.output = Path(directory.name) / "qa"
+        with closing(pdfium.PdfDocument.new()) as document:
+            document.new_page(144, 72).close()
+            document.new_page(72, 144).close()
+            document.save(str(self.pdf))
+
+    def test_invalid_grid_preserves_previous_render(self) -> None:
+        from render_pdf_pages import render_pdf
+
+        self.output.mkdir()
+        previous = self.output / "page-001.png"
+        for options in ({"columns": 0}, {"thumb_width": 0}):
+            with self.subTest(options=options):
+                previous.write_bytes(b"previous render")
+                with self.assertRaises(ValueError):
+                    render_pdf(self.pdf, self.output, force=True, **options)
+                self.assertEqual(previous.read_bytes(), b"previous render")
+
+    def test_mixed_page_sizes_keep_full_resolution_and_fit_the_sheet(self) -> None:
+        from PIL import Image
+        from render_pdf_pages import render_pdf
+
+        pages, sheet = render_pdf(self.pdf, self.output, dpi=72, columns=2, thumb_width=72)
+        self.assertEqual([page.name for page in pages], ["page-001.png", "page-002.png"])
+        with Image.open(pages[0]) as first, Image.open(pages[1]) as second:
+            self.assertEqual(first.size, (144, 72))
+            self.assertEqual(second.size, (72, 144))
+        with Image.open(sheet) as contact:
+            self.assertEqual(contact.size, (216, 208))
+            self.assertEqual(contact.getpixel((54, 75)), (255, 255, 255))
+            self.assertEqual(contact.getpixel((54, 100)), (231, 231, 231))
+            self.assertEqual(contact.getpixel((162, 100)), (255, 255, 255))
 
 
 if __name__ == "__main__":
