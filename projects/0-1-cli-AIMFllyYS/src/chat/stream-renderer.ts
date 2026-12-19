@@ -17,6 +17,7 @@ export class StreamRenderer {
   private fullText = '';
   private firstToken = true;
   private inlinePending = '';
+  private previewVisible = false;
   private flushTimer: NodeJS.Timeout | null = null;
   private static readonly FLUSH_INTERVAL = 16;
   private static readonly FLUSH_THRESHOLD = 64;
@@ -28,9 +29,8 @@ export class StreamRenderer {
   }
 
   finish(): string {
-    this.flushInline();
     if (this.lineBuffer) {
-      this.flushLine(this.lineBuffer);
+      this.handleCompleteLine(this.lineBuffer);
       this.lineBuffer = '';
     }
     if (this.inCodeBlock) {
@@ -56,12 +56,16 @@ export class StreamRenderer {
     }
   }
 
-  private streamInline(text: string): void {
-    if (!text) return;
+  private showHeader(): void {
     if (this.firstToken) {
       this.firstToken = false;
-      this.inlinePending += renderAssistantHeader() + '\n';
+      console.log(renderAssistantHeader());
     }
+  }
+
+  private streamInline(text: string): void {
+    // A pipe or file cannot replace a preview with the formatted line.
+    if (!text || !process.stdout.isTTY) return;
     if (this.inCodeBlock) {
       if (!this.lineBuffer) this.inlinePending += ui.muted(`${INDENT}│ `);
       this.inlinePending += ui.code(text);
@@ -81,26 +85,30 @@ export class StreamRenderer {
     this.flushTimer = setTimeout(() => this.flushInline(), StreamRenderer.FLUSH_INTERVAL);
   }
 
-  private flushInline(): void {
+  private clearPending(): void {
     if (this.flushTimer) {
       clearTimeout(this.flushTimer);
       this.flushTimer = null;
     }
+    this.inlinePending = '';
+  }
+
+  private flushInline(): void {
     if (this.inlinePending) {
+      this.showHeader();
       process.stdout.write(this.inlinePending);
-      this.inlinePending = '';
+      this.previewVisible = true;
     }
+    this.clearPending();
   }
 
   private handleCompleteLine(line: string): void {
-    this.flushInline();
-    if (this.firstToken) {
-      this.firstToken = false;
-      console.log(renderAssistantHeader());
-    }
+    this.clearPending();
+    this.showHeader();
 
-    if (line) {
+    if (this.previewVisible) {
       process.stdout.write('\r\x1B[K');
+      this.previewVisible = false;
     }
 
     this.flushLine(line);
