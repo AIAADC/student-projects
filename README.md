@@ -23,14 +23,20 @@
 
 所有项目按“项目名-作者名”建立独立目录，方便快速找到作者、项目说明和演示地址：
 
-- [项目总目录](projects/README.md)
+- [项目总目录（含全部 12 个可浏览项目及待修复项说明）](projects/README.md)
 - [识页 Shiye · WenNinghan](projects/shiye-WenNinghan/)
 - [AI 前沿情报站 · WenNinghan](projects/ai-frontier-intel-station-WenNinghan/)
+- [月薪喵（Codex 宠物）· WenNinghan](projects/yuexinmiao-WenNinghan/)
+- [呆猫八条（Codex 宠物）· WenNinghan](projects/daimaobatiao-WenNinghan/)
+- [午夜书斋 ChatFiles · AIMFllyYS](projects/chatfiles-AIMFllys/)
 - [玄览 · AIMFllyYS](projects/xuanlan-AIMFllyYS/)
 - [GB-Standard DOCX/PDF 打包 Skill · AIMFllyYS](projects/gb-standard-docx-pdf-AIMFllyYS/)
 - [0-1 CLI · AIMFllyYS](projects/0-1-cli-AIMFllyYS/)
 - [Skill-Hub · AIMFllyYS](projects/tmp-skills-hub-AIMFllyYS/)
 - [期末复习工作站 · AIMFllyYS](projects/notebook-medfreshman-AIMFllyYS/)
+- [数据结构与计算机网络可视化学习实验室 · 999dy999-create](projects/visual-learning-lab-999dy999-create/)
+- [无人机激光雷达避障（ROS + PX4）· hwg111](projects/drone_collision_avoidance-hwg111/)
+- `qingjian-CristinXie` · CristinXie（待修复：当前为孤立 gitlink，需补充 `.gitmodules` 或改为普通目录提交）
 
 ---
 
@@ -252,3 +258,9 @@ projects/
 打开 <https://github.com/AIAADC/student-projects>，把你最近做过的一个小项目放进来。
 
 **不必等它完美，先让它被看见。**
+
+---
+
+## 🏆 贡献者致谢
+
+感谢 `@WenNinghan`、`@AIMFllyYS`、`@999dy999-create`、`@hwg111`、`@CristinXie`（另有 PR #12 / #13 待合入）共建本仓库！完整组织致谢墙见 [AIAADC 组织主页](https://github.com/AIAADC)。
